@@ -1,0 +1,81 @@
+diff --git a/TrafficMonitor/TaskBarDlg.h b/TrafficMonitor/TaskBarDlg.h
+index 85e06a7..bdda04f 100644
+--- a/TrafficMonitor/TaskBarDlg.h
++++ b/TrafficMonitor/TaskBarDlg.h
+@@ -1,4 +1,4 @@
+-﻿#pragma once
++#pragma once
+ #include "Common.h"
+ #include "afxwin.h"
+ #include "DrawCommon.h"
+@@ -11,7 +11,7 @@
+ #include <list>
+ 
+ // CTaskBarDlg 对话框
+-#define TASKBAR_WND_HEIGHT DPI(32)				//任务栏窗口的高度
++#define TASKBAR_WND_HEIGHT DPI(48)				//任务栏窗口的高度
+ #define WM_TASKBAR_MENU_POPED_UP (WM_USER + 1004)		//定义任务栏窗口右键菜单弹出时发出的消息
+ //#define TASKBAR_GRAPH_MAX_LEN 600						//历史数据存储最大长度
+ #define TASKBAR_GRAPH_STEP 5							//几秒钟画一条线
+diff --git a/TrafficMonitor/Win11TaskbarDlg.cpp b/TrafficMonitor/Win11TaskbarDlg.cpp
+index 3476e65..38ce767 100644
+--- a/TrafficMonitor/Win11TaskbarDlg.cpp
++++ b/TrafficMonitor/Win11TaskbarDlg.cpp
+@@ -41,9 +41,9 @@ void CWin11TaskbarDlg::AdjustTaskbarWndPos(bool force_adjust)
+             }
+             //如果显示了小组件，并且任务栏靠左显示，则留出小组件的位置
+             if (theApp.m_taskbar_data.avoid_overlap_with_widgets && CWindowsSettingHelper::IsTaskbarWidgetsBtnShown() && !CWindowsSettingHelper::IsTaskbarCenterAlign())
+-                m_rect.MoveToX(notify_x_pos - m_rect.Width() + 2 - DPI(theApp.m_taskbar_data.taskbar_left_space_win11));
++                m_rect.MoveToX(notify_x_pos - m_rect.Width() - DPI(theApp.m_taskbar_data.taskbar_left_space_win11));
+             else
+-                m_rect.MoveToX(notify_x_pos - m_rect.Width() + 2);
++                m_rect.MoveToX(notify_x_pos - m_rect.Width());
+             //}
+         }
+         //任务栏窗口显示在左侧时
+diff --git a/TrafficMonitor/WindowsWebExperienceDetector.cpp b/TrafficMonitor/WindowsWebExperienceDetector.cpp
+index 6cd37ec..221b2a8 100644
+--- a/TrafficMonitor/WindowsWebExperienceDetector.cpp
++++ b/TrafficMonitor/WindowsWebExperienceDetector.cpp
+@@ -1,4 +1,4 @@
+-#include "stdafx.h"
++﻿#include "stdafx.h"
+ #include "WindowsWebExperienceDetector.h"
+ #ifndef DISABLE_WINDOWS_WEB_EXPERIENCE_DETECTOR
+ #include <winrt/Windows.Foundation.Collections.h>
+@@ -12,16 +12,26 @@
+ bool WindowsWebExperienceDetector::IsDetected() noexcept
+ {
+ #ifndef DISABLE_WINDOWS_WEB_EXPERIENCE_DETECTOR
+-    if (theApp.m_win_version.IsWindows11OrLater())
++    //注意：这个函数是noexcept的，WinRT抛出的异常如果不在函数内部捕获，会直接终止整个进程（0xc0000409）。
++    //在没有安装“小组件”（MicrosoftWindows.Client.WebExperience）的Windows11上，
++    //FindPackagesForUser会抛出异常，导致打开“显示任务栏窗口”时程序直接退出。
++    try
+     {
+-        auto manager = winrt::Windows::Management::Deployment::PackageManager{};
+-        auto packages = manager.FindPackagesForUser(
+-            {},
+-            winrt::hstring{ L"MicrosoftWindows.Client.WebExperience" },
+-            winrt::hstring{
+-                L"CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" });
+-        auto result = packages.First().HasCurrent();
+-        return result;
++        if (theApp.m_win_version.IsWindows11OrLater())
++        {
++            auto manager = winrt::Windows::Management::Deployment::PackageManager{};
++            auto packages = manager.FindPackagesForUser(
++                {},
++                winrt::hstring{ L"MicrosoftWindows.Client.WebExperience" },
++                winrt::hstring{
++                    L"CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" });
++            auto result = packages.First().HasCurrent();
++            return result;
++        }
++    }
++    catch (...)
++    {
++        return false;
+     }
+ #endif
+     return false;

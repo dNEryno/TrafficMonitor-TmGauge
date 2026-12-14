@@ -1,0 +1,11 @@
+# 构建产物与本地环境
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.obj
+backup-*/
+# 本地配置备份
+*.bak-*
+error.log
+history_traffic.dat*
